@@ -1,0 +1,17 @@
+{
+  // El motor corre en la PC (Node) y en el navegador (la pagina web): no puede
+  // usar nada propio de ninguno de los dos. Esta revision lo compila como si
+  // fuera del navegador, sin los tipos de Node (frena un `import 'node:...'`);
+  // tsconfig.build.json lo compila como Node, sin el DOM (frena `document`,
+  // `window`...). Lo que usa de los dos es lo que tienen igual: TextEncoder,
+  // crypto.subtle, Intl, performance.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts"]
+}

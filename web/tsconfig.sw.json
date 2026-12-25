@@ -1,0 +1,15 @@
+{
+  // El service worker (src/plataforma/web/sw.ts): corre en el navegador pero
+  // no en la pagina, sino aparte, con sus propios tipos (WebWorker en lugar de
+  // DOM). Es un script comun, no un modulo: el armado le saca los tipos y lo
+  // deja como sw.js (vite.config.ts).
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "WebWorker"],
+    "types": [],
+    "noEmit": true
+  },
+  "include": ["src/plataforma/web/sw.ts"]
+}

@@ -1,0 +1,11 @@
+{
+  // Compila el servidor a dist/ (npm run build lo hace despues del motor, que usa como paquete).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "allowImportingTsExtensions": false,
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src/**/*.ts"]
+}

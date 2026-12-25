@@ -1,0 +1,60 @@
+/*
+ * Cada medidor de la lista de la ficha de la ruta (FichaRuta.tsx), con clases
+ * fijas en lugar del sx de MUI: una ruta tiene hasta mil medidores y, en el
+ * celular, armar sus estilos en cada dibujo tardaba mas de un segundo al tocar
+ * uno o al recorrer la ruta con las flechas. El aspecto es el de antes: los
+ * botones son como el ButtonBase de MUI (c-boton, controles.css) con el sx que
+ * tenian; los tamanos del celular, con el mismo corte de 760 px que useMovil.
+ */
+
+.ruta-medidor { display: flex; align-items: stretch; border-bottom: 1px solid var(--bd); border-left: 3px solid transparent; background: transparent; }
+.ruta-medidor[data-marcado] { border-left-color: var(--ac); background: var(--sel); }
+.ruta-medidor .marcar-medidor { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; padding: 8px 4px 8px 0; text-align: left; color: var(--tx); }
+.ruta-medidor .marcar-medidor:hover { background: var(--hov); }
+.ruta-sec { width: 30px; flex-shrink: 0; padding-top: 2px; text-align: right; font: 12px var(--sans); font-variant-numeric: tabular-nums; color: var(--ap); }
+.ruta-datos { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.ruta-numero { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.ruta-num { font: 700 13.5px var(--mono); }
+.ruta-tipo { font: 11.5px var(--sans); color: var(--ap); }
+.ruta-lugar { font: 12.5px/1.35 var(--sans); color: var(--tx); }
+.ruta-lugar.is-vacio { color: var(--ap); }
+.ruta-debajo { font: 11.5px var(--sans); font-variant-numeric: tabular-nums; color: var(--tx2); }
+.ruta-marcas { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+.ruta-mas { display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; gap: 4px; flex-shrink: 0; padding: 0 6px 8px 6px; }
+.ruta-medidor .mas-datos, .ruta-medidor .como-llegar { gap: 5px; font: 500 12.5px var(--sans); color: var(--ac); white-space: nowrap; padding: 2px 0; text-decoration: none; }
+.ruta-medidor .mas-datos:hover, .ruta-medidor .mas-datos:focus-visible,
+.ruta-medidor .como-llegar:hover, .ruta-medidor .como-llegar:focus-visible { text-decoration: underline; }
+
+/* Una visita del historial de un medidor (FilaVisita en secciones.tsx; hasta cien por ficha): cuando, como, quien. */
+.ficha-visita { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; border-bottom: 1px solid var(--bd); font: 12.5px/1.4 var(--sans); color: var(--tx); }
+.ficha-visita-fila { display: grid; grid-template-columns: 134px auto minmax(0, 1fr); align-items: center; gap: 10px; }
+.ficha-visita-quien { color: var(--tx2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ficha-visita-detalle { font: 12px/1.4 var(--sans); color: var(--ap); }
+.ficha-visita-como { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* Desde el 2026-11-11 (el usuario: que se distinga cada visita): una franja del color de como se tomo, la fecha
+   en negrita (FilaVisita, peso 600). */
+.ficha-visita.con-tono { padding-left: 9px; border-left: 3px solid var(--tono-visita, var(--bd)); }
+.ficha-visita.tono-ok { --tono-visita: var(--ok); }
+.ficha-visita.tono-mal { --tono-visita: var(--mal); }
+.ficha-visita.tono-run { --tono-visita: var(--run); }
+.ficha-visitas-mas { margin-top: 8px; font: 500 12.5px var(--sans); color: var(--ac); padding: 4px 0; }
+.ficha-visitas-mas:hover, .ficha-visitas-mas:focus-visible { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .ficha-visita { padding: 9px 0; font-size: 14px; }
+  .ficha-visita-fila { grid-template-columns: 148px auto minmax(0, 1fr); }
+  .ficha-visita-detalle { font-size: 13px; }
+  .ficha-visitas-mas { font-size: 14px; padding: 10px 0; }
+  .ruta-sec { font-size: 13px; }
+  .ruta-num { font-size: 15px; }
+  .ruta-tipo { font-size: 12.5px; }
+  .ruta-lugar { font-size: 14px; }
+  .ruta-debajo { font-size: 12.5px; }
+  .ruta-mas { padding-bottom: 9px; }
+  .ruta-mas { gap: 10px; }
+  .ruta-medidor .mas-datos, .ruta-medidor .como-llegar { font-size: 13.5px; padding: 4px 0; }
+  /* Lugar para el dedo: 44 px de alto (se veia de 26), sin cambiar como se ve. Con "Cómo llegar" arriba, 36 px cada
+     uno, para que no se pisen (quedan 10 px entre los dos). */
+  .ruta-medidor .mas-datos::after, .ruta-medidor .como-llegar::after { content: ""; position: absolute; left: -8px; right: -4px; top: 50%; height: 44px; transform: translateY(-50%); }
+  .ruta-mas .como-llegar + .mas-datos::after, .ruta-mas .como-llegar::after { height: 36px; }
+}

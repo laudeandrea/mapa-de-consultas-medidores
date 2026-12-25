@@ -1,0 +1,11 @@
+{
+  // La prueba de punta a punta (herramientas/probar-pagina.ts): Node, mas los
+  // tipos del navegador para lo que corre adentro de la pagina (evaluate). Solo
+  // este archivo: el resto del servidor se revisa sin el navegador.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
+  },
+  "include": ["herramientas/probar-pagina.ts"],
+  "exclude": []
+}

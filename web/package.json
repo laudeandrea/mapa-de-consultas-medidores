@@ -1,0 +1,32 @@
+{
+  "name": "@visualizador/web",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "La pagina del visualizador (React + MUI): la misma para la PC (con el servidor de server/) y para Firebase (con el motor en el navegador)",
+  "scripts": {
+    "build": "vite build",
+    "build:web": "vite build --mode web",
+    "build:prueba": "vite build --mode prueba",
+    "dev": "vite",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.sw.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
+    "@mui/material": "^9.4.0",
+    "@tanstack/react-query": "^5.104.0",
+    "@tanstack/react-virtual": "^3.14.13",
+    "@visualizador/shared": "1.0.0",
+    "react": "^19.3.0",
+    "react-dom": "^19.3.0",
+    "zustand": "^5.0.15"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.1.1",
+    "vite": "^8.3.1"
+  }
+}

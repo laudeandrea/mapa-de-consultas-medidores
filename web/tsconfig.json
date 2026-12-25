@@ -1,0 +1,17 @@
+{
+  // La pagina (React + MUI), con el TypeScript estricto de todo el proyecto.
+  // Se revisa como del navegador; solo importa de @visualizador/shared.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["vite/client"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true
+  },
+  "include": ["src", "test", "vite.config.ts"],
+  // El service worker se revisa aparte, con sus tipos (tsconfig.sw.json).
+  "exclude": ["src/plataforma/web/sw.ts"]
+}

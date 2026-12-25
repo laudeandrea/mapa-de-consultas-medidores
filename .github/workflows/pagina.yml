@@ -1,0 +1,94 @@
+# La pagina web, sin la PC (el usuario, 2026-11-04: "manejarlo desde el celular").
+#
+# En cada rama: revisa los tipos y corre las pruebas (con la base falsa, nunca
+# datos reales). En main, si pasa todo: arma la pagina (dist/web) y la sube a
+# Firebase Hosting. Tambien se puede correr a mano (Actions > Pagina web > Run
+# workflow), por ejemplo desde la app de GitHub en el celular.
+#
+# Solo Hosting: las reglas de Firestore (quien ve los datos) y los datos
+# (npm run publicar) se siguen subiendo desde la PC. La clave de GitHub es de
+# una cuenta de servicio que solo puede subir la pagina.
+#
+# Lo que hay que cargar en GitHub (Settings > Secrets and variables > Actions):
+#   secreto  FIREBASE_CLAVE_DESPLIEGUE  el JSON de esa cuenta de servicio
+#   variable FIREBASE_PROYECTO          como en .env
+#   variable FIREBASE_API_KEY           como en .env (no es secreta: va en la pagina)
+#
+# Las acciones van fijadas por commit, no por etiqueta (una etiqueta se puede
+# mover a otro codigo); el comentario dice que version es. Para actualizarlas:
+# git ls-remote https://github.com/actions/<nombre> refs/tags/v4
+
+name: Pagina web
+
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: pagina-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  revisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Sin dejar el token de GitHub en .git/config: aca nada hace push, y npm ci corre scripts de terceros.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      # Las reglas de Firestore contra el emulador (server/test/reglas-firestore.test.ts; el emulador necesita Java).
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: npm run reglas
+
+  desplegar:
+    needs: revisar
+    if: github.ref == 'refs/heads/main' && vars.FIREBASE_PROYECTO != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: desplegar-pagina
+      cancel-in-progress: false
+    env:
+      FIREBASE_PROYECTO: ${{ vars.FIREBASE_PROYECTO }}
+      FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: npm
+      - name: Falta configurar GitHub?
+        env:
+          CLAVE: ${{ secrets.FIREBASE_CLAVE_DESPLIEGUE }}
+        run: |
+          if [ -z "$CLAVE" ] || [ -z "$FIREBASE_PROYECTO" ] || [ -z "$FIREBASE_API_KEY" ]; then
+            echo "::error::Falta el secreto FIREBASE_CLAVE_DESPLIEGUE o las variables FIREBASE_PROYECTO / FIREBASE_API_KEY."
+            exit 1
+          fi
+      - run: npm ci
+      - run: node server/herramientas/build.ts --web
+      - name: Subir a Firebase Hosting
+        env:
+          CLAVE: ${{ secrets.FIREBASE_CLAVE_DESPLIEGUE }}
+        run: |
+          # La clave se borra aunque falle el despliegue (antes, el rm del final no corria si fallaba).
+          trap 'rm -f "$RUNNER_TEMP/clave.json"' EXIT
+          printf '%s' "$CLAVE" > "$RUNNER_TEMP/clave.json"
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/clave.json"
+          npx --no-install firebase deploy --only hosting --project "$FIREBASE_PROYECTO" --non-interactive --message "commit-${GITHUB_SHA::7}"

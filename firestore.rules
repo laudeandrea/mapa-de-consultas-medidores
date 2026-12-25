@@ -1,0 +1,330 @@
+rules_version = '2';
+
+// Reglas de Firestore para la pagina web (npm run web:desplegar las sube).
+//
+// Estas reglas son el control real (el usuario, 2026-12-20: nada de seguridad
+// que dependa de la pagina; lo que manda la pagina se puede cambiar a mano):
+// la pagina solo pide, y todo lo que valida (roles, la sesion unica de un
+// lector, campos y largos de lo que escribe) se vuelve a controlar aca.
+//
+// Los datos son personales: solo los leen las cuentas (mail y contrasena,
+// Firebase Authentication) cuyo mail esta en la coleccion `permitidos`, que
+// maneja npm run usuario. Cada permitido tiene un rol: "admin" y
+// "supervisor" leen todo (los informes, que solo ve el admin, los arma la
+// pagina con el Excel que se elige; de aca usan solo lo generado, en
+// informes/, que es solo del admin); "lector" solo consulta el catalogo de
+// Ordenativos y sus propias rutas asignadas (el usuario, 2026-12-24: por
+// ahora, el Mapa con los medidores solo el admin y los supervisores; ver
+// leeLaParte): lo de gestion (recorridos, los
+// ordenativos cargados, quien hizo cada visita) esta en la coleccion
+// `gestion`, que solo leen el admin y los supervisores. Una entrada sin rol no es supervisor. La pagina es solo de consulta: lo unico que escribe
+// es su propia entrada en el registro de accesos (quien, cuando, desde que),
+// su sesion abierta (sesiones/, para que un lector tenga una sola), solo el
+// admin, el historial de los reportes cargados desde la pagina (partes y
+// gestion "w...-historial-", datos/historial y cargas/historial),
+// en el de errores de la pagina y, solo el admin, el resumen de los informes
+// que genera (informes/, sin datos de clientes). Lo publicado (datos y
+// partes) y la lista de permitidos solo los escriben
+// npm run publicar y npm run usuario, con la cuenta de servicio, que no pasa
+// por estas reglas; el registro de accesos lo lee npm run usuario -- --accesos.
+// Todo lo que no esta aca queda cerrado.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function mail() {
+      return request.auth.token.email.lower();
+    }
+
+    function permitido() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && exists(/databases/$(database)/documents/permitidos/$(mail()));
+    }
+
+    // Permitido y con rol supervisor o admin (si no esta en permitidos, get falla y no pasa).
+    function supervisor() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && get(/databases/$(database)/documents/permitidos/$(mail())).data.get('rol', '') in ['supervisor', 'admin'];
+    }
+
+    // Permitido y con rol admin.
+    function admin() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && get(/databases/$(database)/documents/permitidos/$(mail())).data.get('rol', '') == 'admin';
+    }
+
+    // Una sesion sin usar vence a los 30 dias (como en la pagina: sesion.ts).
+    function hace30Dias() {
+      return request.time - duration.value(30, 'd');
+    }
+
+    // Un lector (o un permitido sin rol) lee solo desde la ultima sesion que se
+    // abrio en su cuenta, si la uso en los ultimos 30 dias (el usuario,
+    // 2026-11-17: un lector, una sola sesion; 2026-12-20: que lo controle el
+    // servidor, no la pagina). sesiones/{uid} (abajo) tiene el auth_time de esa
+    // sesion: cuando se entro con mail y contrasena, que va en el token firmado
+    // por Google (renovarlo lo conserva), asi que nadie lo puede cambiar.
+    function sesionDeLectorVigente() {
+      let s = get(/databases/$(database)/documents/sesiones/$(request.auth.uid)).data;
+      return s.get('authTime', 0) == request.auth.token.auth_time
+        && s.get('fecha', timestamp.value(0)) > hace30Dias();
+    }
+
+    // Lo publicado para todos: el admin y los supervisores (que usan varios
+    // equipos a la vez), o un lector con su sesion vigente.
+    function leeLoPublicado() {
+      return supervisor() || (permitido() && sesionDeLectorVigente());
+    }
+
+    // De lo publicado, un lector lee solo el catalogo de Ordenativos (analisis) y
+    // sus fotos de ejemplo: el Mapa, las fichas y el historial de cada medidor,
+    // no (el usuario, 2026-12-24: "por ahora"). Para devolverles el Mapa: que
+    // las partes se lean con leeLoPublicado(), y conMapa en web/src/estado/estado.ts.
+    function leeLaParte(id) {
+      return supervisor() || (id.matches('[^-]+-(analisis|fotos)-.+') && leeLoPublicado());
+    }
+
+    // Lo publicado: el manifiesto y las partes de cada paquete.
+    match /datos/{id} {
+      allow read: if leeLoPublicado();
+    }
+    match /partes/{id} {
+      allow read: if leeLaParte(id);
+      // El historial cargado desde la pagina (Cargar reportes, solo el admin; el
+      // usuario, 2026-11-19): sus partes, con la version "w" y la hora. Solo esas:
+      // lo que publica la PC no se puede tocar desde la pagina.
+      allow create: if admin()
+        && id.matches('w[0-9]{14}-historial-[0-9]+-[0-9]+')
+        && request.resource.data.keys().hasOnly(['datos'])
+        && request.resource.data.datos is bytes
+        && request.resource.data.datos.size() <= 1000000;
+      allow delete: if admin() && id.matches('w[0-9]{14}-historial-[0-9]+-[0-9]+');
+    }
+
+    // Las partes de los paquetes de gestion (multas, errores,
+    // jornadas, rendimiento, los recorridos de cada lector, los ordenativos y
+    // las fichas con ordenativos): solo supervisores.
+    match /gestion/{id} {
+      allow read: if supervisor();
+      // El historial cargado desde la pagina, con los ordenativos de cada visita (como arriba).
+      allow create: if admin()
+        && id.matches('w[0-9]{14}-gestion-historial-[0-9]+-[0-9]+')
+        && request.resource.data.keys().hasOnly(['datos'])
+        && request.resource.data.datos is bytes
+        && request.resource.data.datos.size() <= 1000000;
+      allow delete: if admin() && id.matches('w[0-9]{14}-gestion-historial-[0-9]+-[0-9]+');
+    }
+
+    // El indice del historial cargado desde la pagina (que paquetes hay y en
+    // cuantos fragmentos): lo escribe el admin desde la pagina (con la hora del
+    // servidor) y npm run publicar; lo leen todos los permitidos (arriba,
+    // datos/). Sin las cargas: van en cargas/historial (abajo).
+    match /datos/historial {
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['fragmentos', 'paquetes', 'actualizado'])
+        && request.resource.data.fragmentos is int
+        && request.resource.data.paquetes is map
+        && request.resource.data.actualizado == request.time;
+    }
+
+    // Los reportes cargados desde la pagina (que archivo, que dias, cuanto sumo,
+    // quien con su mail y cuando): solo el admin los lee y los escribe, con la
+    // hora del servidor (el usuario, 2026-12-17: antes iban en datos/historial,
+    // que leen tambien los lectores). npm run publicar pasa aca los que queden alla.
+    match /cargas/historial {
+      allow read: if admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['cargas', 'actualizado'])
+        && request.resource.data.cargas is list
+        && request.resource.data.cargas.size() <= 200
+        && request.resource.data.actualizado == request.time;
+    }
+
+    // Registro de accesos: cada cuenta permitida anota su entrada, con su mail,
+    // su uid, la hora del servidor (exacta: la pone Firestore) y el equipo
+    // (celular o PC, el navegador, la pantalla y el idioma; el usuario,
+    // 2026-11-17: para ver si una cuenta se usa desde varios equipos). Nadie
+    // lo lee, cambia ni borra desde la pagina (npm run usuario -- --accesos y
+    // la consola de Firebase).
+    match /accesos/{id} {
+      allow create: if permitido()
+        && request.resource.data.keys().hasOnly(['usuario', 'uid', 'cuando', 'dispositivo', 'navegador', 'pantalla', 'idioma'])
+        && request.resource.data.usuario == mail()
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.cuando == request.time
+        && request.resource.data.dispositivo in ['celular', 'PC']
+        && request.resource.data.navegador is string
+        && request.resource.data.navegador.size() <= 300
+        && request.resource.data.pantalla is string
+        && request.resource.data.pantalla.size() <= 20
+        && request.resource.data.idioma is string
+        && request.resource.data.idioma.size() <= 35;
+    }
+
+    // La sesion abierta de cada cuenta (web/src/plataforma/web/sesionUnica.ts):
+    // authTime, el auth_time del token de la ultima entrada con mail y
+    // contrasena; quien; y fecha, la hora del servidor de la ultima vez que se
+    // uso. Solo la propia cuenta la lee y la escribe, y solo con el auth_time
+    // de su propio token: si es mas nuevo que el anotado (entrar en otro equipo
+    // se queda con la cuenta, y la sesion vieja no puede volver a quedarsela) o
+    // el mismo, para renovar la fecha, mientras no haya vencido. Nadie la borra
+    // desde la pagina. Los lectores leen lo publicado solo con la anotada
+    // (sesionDeLectorVigente, arriba).
+    match /sesiones/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && permitido()
+        && request.resource.data.keys().hasOnly(['authTime', 'usuario', 'fecha'])
+        && request.resource.data.authTime == request.auth.token.auth_time
+        && request.resource.data.usuario == mail()
+        && request.resource.data.fecha == request.time
+        && (resource == null
+          || request.auth.token.auth_time > resource.data.get('authTime', 0)
+          || (request.auth.token.auth_time == resource.data.get('authTime', 0)
+            && resource.data.get('fecha', timestamp.value(0)) > hace30Dias()));
+    }
+
+    // Registro de errores de la pagina (web/fallos.ts): como el de accesos, cada
+    // cuenta permitida anota los suyos, con su mail, la hora del servidor (desde
+    // el 2026-12-18; antes la del equipo con 10 minutos de margen: un celular con
+    // el reloj corrido no podia anotar nada), el tipo de equipo, la pestana y un
+    // mensaje corto (sin datos). Nadie lo lee ni lo cambia desde la pagina;
+    // npm run usuario -- --fallos lo muestra.
+    match /fallos/{id} {
+      allow create: if permitido()
+        && request.resource.data.keys().hasOnly(['usuario', 'cuando', 'dispositivo', 'mensaje', 'pestana'])
+        && request.resource.data.usuario == mail()
+        && request.resource.data.cuando == request.time
+        && request.resource.data.dispositivo in ['celular', 'PC']
+        && request.resource.data.mensaje is string
+        && request.resource.data.mensaje.size() <= 300
+        && request.resource.data.pestana is string
+        && request.resource.data.pestana.size() <= 20;
+    }
+
+    // Lo generado en los informes (Auditorias internas y Errores de bolson, solo
+    // el admin; web/src/pestanas/informes/useRegistro.ts): el resumen de cada
+    // "Generar" (lectores, legajos, rutas, fechas y cuentas; sin datos de
+    // clientes), para verlo y bajar su PDF desde cualquier navegador. Lo leen,
+    // escriben y borran solo los admin; cada uno escribe con su mail, la hora del
+    // servidor (subido; con la del equipo, un reloj corrido rechazaba el
+    // guardado: 2026-12-17), el momento del uso (cuando, para ordenar) y el uso en JSON
+    // (datos, hasta 500 KB). Generar de nuevo el mismo Excel reemplaza el
+    // documento (el id sale del Excel, la solapa y el periodo).
+    match /informes/{tipo}/usos/{id} {
+      allow read, delete: if admin() && tipo in ['auditorias', 'bolson'];
+      allow create, update: if admin()
+        && tipo in ['auditorias', 'bolson']
+        && request.resource.data.keys().hasOnly(['cuando', 'subido', 'usuario', 'datos'])
+        && request.resource.data.usuario == mail()
+        && request.resource.data.subido == request.time
+        && request.resource.data.cuando is string
+        && request.resource.data.cuando.size() <= 40
+        && request.resource.data.datos is string
+        && request.resource.data.datos.size() <= 500000;
+    }
+
+    // Los cambios de ruta o secuencia hechos a mano (la ficha del medidor, solo
+    // el admin; el usuario, 2026-11-16: medidores mal secuenciados o
+    // seccionados por la distribuidora). Uno por medidor (el id es la placa): la ruta y
+    // la secuencia nuevas, lo que tenia, la nota, quien (su mail), cuando y si
+    // se deshizo, con la hora del servidor (subido). npm run publicar los trae a la base y los aplica; los hechos
+    // en la PC los sube con la cuenta de servicio. No se borran (deshacer es
+    // un cambio mas). Se controla aca lo mismo que validarCambioRuta
+    // (shared/src/reglas/cambios.ts): la ruta, de 4 a 8 cifras; la secuencia,
+    // vacia o un entero de 0 a 9.999.999; la placa, hasta 40 letras.
+    match /cambios_ruta/{placa} {
+      allow read: if admin();
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(['placa', 'ruta', 'secuencia', 'nota', 'usuario', 'cuando', 'rutaAntes', 'secuenciaAntes', 'deshecho', 'subido'])
+        && request.resource.data.placa == placa
+        && placa.size() <= 40
+        && request.resource.data.usuario == mail()
+        && request.resource.data.subido == request.time
+        && request.resource.data.ruta is string
+        && request.resource.data.ruta.matches('[0-9]{4,8}')
+        && (request.resource.data.secuencia == null
+          || (request.resource.data.secuencia is int
+            && request.resource.data.secuencia >= 0
+            && request.resource.data.secuencia <= 9999999))
+        && (request.resource.data.secuenciaAntes == null || request.resource.data.secuenciaAntes is number)
+        && request.resource.data.rutaAntes is string
+        && request.resource.data.rutaAntes.size() <= 12
+        && request.resource.data.nota is string
+        && request.resource.data.nota.size() <= 300
+        && request.resource.data.cuando is string
+        && request.resource.data.cuando.size() <= 40
+        && request.resource.data.deshecho is bool;
+    }
+
+    // La planificacion de las rutas (el usuario, 2026-12-24). La arma un supervisor
+    // en la pagina de gestion (otro proyecto, que prueba
+    // con este mismo bloque) y aca cada lector ve lo suyo (pestana Mis rutas).
+    // planes/{dia}: el dia entero. Cada plan dice sobre que version se hizo: si en
+    // el medio guardo otro supervisor, no entra.
+    match /planes/{dia} {
+      function planValido() {
+        let d = request.resource.data;
+        return dia.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && d.keys().hasOnly(['dia', 'maximo', 'salen', 'asignadas', 'sueltas', 'confirmadas', 'version', 'anterior', 'por', 'huella'])
+          && d.dia == dia
+          && d.maximo is map
+          && d.salen is list
+          && d.asignadas is map
+          && d.sueltas is list
+          && d.confirmadas is map
+          && d.version is string
+          && d.version.size() <= 40
+          && d.por is string
+          && d.por.size() <= 100
+          && d.huella is int;
+      }
+      allow read: if supervisor();
+      allow create: if supervisor() && planValido() && request.resource.data.anterior == null;
+      allow update: if supervisor() && planValido()
+        && request.resource.data.anterior == resource.data.version
+        && request.resource.data.version != resource.data.version;
+    }
+
+    // asignaciones/{legajo}/dias/{dia}: lo de un lector ese dia. El lector lee solo
+    // las de su legajo (el de su entrada en permitidos: npm run usuario --
+    // <mail> --legajo <n>), desde su unica sesion abierta, y no escribe nada.
+    match /asignaciones/{legajo}/dias/{dia} {
+      function esSuya() {
+        return request.auth != null
+          && request.auth.token.email is string
+          && get(/databases/$(database)/documents/permitidos/$(mail())).data.get('rol', '') == 'lector'
+          && get(/databases/$(database)/documents/permitidos/$(mail())).data.get('legajo', '') == legajo
+          && sesionDeLectorVigente();
+      }
+      function asignacionValida() {
+        let d = request.resource.data;
+        return legajo.matches('[0-9]{1,8}')
+          && dia.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+          && d.keys().hasOnly(['dia', 'legajo', 'sale', 'estado', 'confirmada', 'actualizado', 'texto', 'rutas'])
+          && d.dia == dia
+          && d.legajo == legajo
+          && d.sale is bool
+          && d.estado in ['probable', 'confirmada']
+          && (d.confirmada == null || d.confirmada is map)
+          && d.actualizado is string
+          && d.actualizado.size() <= 40
+          && d.texto is string
+          && d.texto.size() <= 2000
+          && d.rutas is list
+          && d.rutas.size() <= 200;
+      }
+      allow read: if supervisor() || esSuya();
+      allow create, update: if supervisor() && asignacionValida();
+    }
+
+    // Cada usuario puede ver si esta permitido, con que rol y con que legajo (y nada mas).
+    match /permitidos/{email} {
+      allow read: if request.auth != null && request.auth.token.email is string && mail() == email;
+    }
+  }
+}

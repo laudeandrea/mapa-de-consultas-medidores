@@ -1,0 +1,21 @@
+{
+  // El servidor de la PC (Node): TypeScript estricto. Esta revision incluye el
+  // pipeline de datos (pipeline/), las pruebas y las herramientas (exe,
+  // paridad...), que corren tal cual con Node (sin compilar: se les sacan los
+  // tipos, por eso solo sintaxis que se puede borrar); tsconfig.build.json
+  // compila src/.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["src/**/*.ts", "test/**/*.ts", "herramientas/**/*.ts", "pipeline/**/*.ts"],
+  // La prueba de punta a punta tambien corre codigo en el navegador: se revisa
+  // aparte, con los tipos del navegador (tsconfig.probar.json).
+  "exclude": ["herramientas/probar-pagina.ts"]
+}

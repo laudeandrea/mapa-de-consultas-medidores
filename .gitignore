@@ -1,0 +1,49 @@
+node_modules/
+dist/
+build/
+*.csv
+
+# Extractor de la API: token y base local
+.env
+*.db
+*.db-wal
+*.db-shm
+
+# Copias de seguridad de la base (npm run respaldo): datos personales
+respaldos/
+*.db.gz
+*.db.tmp
+
+# Reporte diario: perfil de Edge con la sesion de Microsoft, y su log
+.navegador/
+reporte.log
+
+# Lo que dice cada actualizacion (tiempos de cada paso)
+logs/
+
+# Reportes de lecturas en Excel (datos personales y consumos) y documentacion
+# interna (planilla, minuta, criterios agregados, epigrafes de las fotos de
+# la minuta y de las auditorias, y la ortografia corregida de la minuta)
+*.xlsx
+*.xls
+*.docx
+criterios-agregados.json
+epigrafes-fotos.json
+fotos-auditorias.json
+correcciones-codigos.json
+
+# Listado de lecturistas: legajos, nombres y convenio (datos del personal)
+lecturistas.json
+
+# Mapas de zonas y planos (datos de la empresa)
+*.kml
+*.kmz
+*.dwg
+
+# Pagina web (Firebase): la clave de la cuenta de servicio (acceso total al
+# proyecto) y lo que deja la herramienta de Firebase
+firebase-clave.json
+*-firebase-adminsdk-*.json
+.firebase/
+firebase-debug.log
+firestore-debug.log
