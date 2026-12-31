@@ -1,0 +1,21 @@
+{
+  "name": "@visualizador/server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "El servidor del visualizador en la PC (Express, solo en 127.0.0.1): responde la API con el motor de @visualizador/shared y los datos de medidores.db",
+  "main": "dist/main.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.probar.json",
+    "test": "vitest run",
+    "reglas": "vitest run reglas-firestore"
+  },
+  "dependencies": {
+    "@visualizador/shared": "1.0.0",
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6"
+  }
+}

@@ -1,0 +1,76 @@
+/*
+ * Las piezas chicas que se repiten mucho (estados, ciclos, marcas, codigos,
+ * fichas de filtro y los renglones de las listas) con clases fijas en lugar
+ * del `sx` de MUI: el mismo aspecto, sin armar ni comparar los estilos en cada
+ * dibujo (con cientos en pantalla, en un celular eso se notaba al tocar o al
+ * desplazar). Las reglas son las mismas que tenian en controles.tsx.
+ */
+
+/* Lo mismo que ButtonBase de MUI (el boton sin estilo): para los botones que se repiten (filas, fichas). */
+.c-boton {
+  display: inline-flex; align-items: center; justify-content: center; position: relative; box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent; background-color: transparent; outline: 0; border: 0; margin: 0;
+  border-radius: 0; padding: 0; cursor: pointer; user-select: none; vertical-align: middle;
+  -moz-appearance: none; -webkit-appearance: none; text-decoration: none; color: inherit;
+}
+.c-boton::-moz-focus-inner { border-style: none; }
+.c-boton:disabled { pointer-events: none; cursor: default; }
+@media print { .c-boton { color-adjust: exact; } }
+
+/*
+ * Lugar para el dedo (2026-11-04, revision de accesibilidad del celular: lo
+ * recomendado son 44 x 44 px). .toque agranda lo que se puede tocar sin
+ * cambiar como se ve (un recuadro invisible encima, centrado); .toque-alto,
+ * solo el alto (cuando al lado hay otro boton). Solo con pantalla tactil.
+ */
+@media (pointer: coarse) {
+  .toque, .toque-alto { position: relative; }
+  .toque::after, .toque-alto::after { content: ""; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: max(100%, 44px); height: max(100%, 44px); }
+  .toque-alto::after { width: 100%; }
+  .seccion-plegable { min-height: 44px; }
+}
+
+/* Etiqueta chica en mayusculas. */
+.c-etiqueta { font: 600 11px/1.2 var(--sans); letter-spacing: 0.07em; text-transform: uppercase; color: var(--ap); white-space: nowrap; }
+
+/* Un estado con su luz y el texto. */
+.c-estado { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; color: var(--tx); min-width: 0; }
+.c-recorte { overflow: hidden; text-overflow: ellipsis; }
+
+/* Marca con el fondo de su tono (el color va en el elemento: --ok, --run...). */
+.c-marca {
+  display: inline-flex; align-items: center; gap: 6px; height: 20px; padding: 0 7px;
+  border: 1px solid; border-radius: 2px; font: 600 11.5px var(--sans); white-space: nowrap;
+}
+.c-marca.is-mono { font-family: var(--mono); }
+
+/* El ciclo, con su color en un cuadradito. */
+.c-ciclo {
+  display: inline-flex; align-items: center; gap: 5px; height: 18px; padding: 0 6px 0 4px;
+  border: 1px solid var(--bd2); border-radius: 2px; background: var(--s2); font: 600 11.5px var(--mono); color: var(--tx); white-space: nowrap;
+}
+.c-ciclo-color { width: 8px; height: 8px; border-radius: 1px; }
+
+/* Codigo de ordenativo. */
+.c-codigo {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 26px; height: 18px; padding: 0 4px;
+  border: 1px solid var(--bd2); border-radius: 2px; background: var(--s3); font: 600 11.5px var(--mono); color: var(--tx); flex-shrink: 0;
+}
+.c-codigo.is-grande { min-width: 40px; height: 24px; font-size: 13px; }
+
+/* Ficha de filtro (se prende y se apaga al tocarla). */
+.c-ficha {
+  gap: 6px; height: var(--chip); padding: 0 8px; border-radius: 2px; border: 1px solid var(--bd2);
+  background: transparent; color: var(--tx2); font: 500 12px var(--sans); white-space: nowrap; flex-shrink: 0;
+}
+.c-ficha:hover { background: var(--s3); }
+.c-ficha[aria-pressed='true'] { border-color: var(--acln); background: var(--acbg); color: var(--tx); font-weight: 600; }
+.c-ficha-cuenta { font: 11.5px var(--mono); color: var(--ap); }
+.c-ficha[aria-pressed='true'] .c-ficha-cuenta { color: var(--ac); }
+@media (max-width: 760px) {
+  .c-ficha { font-size: 14px; padding: 0 12px; }
+  .c-ficha-cuenta { font-size: 13px; }
+}
+
+/* Lo buscado, resaltado. */
+.c-resaltado { background: var(--runbg); color: inherit; box-shadow: inset 0 -1px 0 var(--run); border-radius: 1px; }

@@ -1,0 +1,26 @@
+{
+  "name": "@visualizador/shared",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "El motor del visualizador y el contrato de su API: lo usan el servidor de la PC y la pagina web (en el navegador)",
+  "exports": {
+    "./contrato": {
+      "types": "./dist/contrato/index.d.ts",
+      "default": "./dist/contrato/index.js"
+    },
+    "./motor/*": {
+      "types": "./dist/motor/*.d.ts",
+      "default": "./dist/motor/*.js"
+    },
+    "./reglas/*": {
+      "types": "./dist/reglas/*.d.ts",
+      "default": "./dist/reglas/*.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit && tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  }
+}

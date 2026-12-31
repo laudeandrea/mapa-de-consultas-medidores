@@ -1,0 +1,48 @@
+/*
+ * Las tarjetas de la Lista en el celular (Lista.tsx), con clases fijas en lugar
+ * del sx de MUI: al desplazar se arman de a decenas y, en un celular, armar sus
+ * estilos en cada dibujo trababa el desplazamiento. Las mismas reglas que
+ * tenian (la tarjeta tocable es como el ButtonBase de MUI con ese sx).
+ */
+
+.lista-tarjeta {
+  position: absolute; left: 12px; right: 12px; height: 96px;
+  display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 0 14px;
+  border: 1px solid var(--bd); border-radius: 3px; background: var(--s1); box-shadow: none; overflow: hidden; text-align: left;
+}
+.lista-tarjeta.is-elegida { background: var(--sel); box-shadow: inset 3px 0 0 var(--ac); }
+/* Sobre el celeste de la elegida, el gris apagado no llegaba a 4,5:1 (tema claro). */
+.lista-tarjeta.is-elegida .lista-tipo { color: var(--tx2); }
+/* La que se puede tocar (con sus datos): lo del boton de MUI, sin la onda. */
+.lista-tarjeta.is-tocable {
+  align-items: stretch; box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: 0; margin: 0;
+  cursor: pointer; user-select: none; vertical-align: middle; text-decoration: none; color: inherit;
+}
+.lista-linea { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
+.lista-medidor { font: 700 16px var(--mono); color: var(--tx); }
+.lista-tipo { font: 12.5px var(--sans); color: var(--ap); }
+.lista-relleno { flex: 1; }
+.lista-lugar { font: 14.5px var(--sans); color: var(--tx); }
+.lista-lugar.is-vacio { color: var(--ap); }
+.lista-detalle { font: 13px var(--sans); color: var(--tx2); }
+.lista-uno { font: 700 16px var(--sans); }
+.lista-dos { font: 14.5px var(--sans); }
+
+/* La tabla de la PC (FilaPc): una fila de 26 px, alternada, la elegida con su linea, y sus celdas. */
+.lista-fila {
+  position: absolute; left: 0; display: grid; height: 26px; background: var(--bg);
+  border-bottom: 1px solid var(--bd); box-shadow: none; cursor: default;
+}
+.lista-fila.is-alt { background: var(--alt); }
+.lista-fila.is-elegida { background: var(--sel); box-shadow: inset 3px 0 0 var(--ac); }
+.lista-fila.con-datos { cursor: pointer; }
+.lista-fila:not(.is-elegida):hover { background: var(--hov); }
+.lista-celda {
+  display: flex; align-items: center; justify-content: flex-start; gap: 6px; padding: 0 8px; min-width: 0;
+  overflow: hidden; white-space: nowrap; font: var(--fs) var(--sans); color: var(--tx);
+}
+.lista-celda.is-centro { justify-content: center; }
+.lista-celda.is-lupa { justify-content: center; position: sticky; right: 0; background: inherit; }
+.c-boton.lista-lupa { width: 24px; height: 22px; border-radius: 3px; color: var(--ap); }
+.c-boton.lista-lupa:hover { background: var(--s3); }
+.lista-fila:hover .lista-lupa { color: var(--ac); }

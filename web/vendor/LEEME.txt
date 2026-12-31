@@ -1,0 +1,22 @@
+Librerias de los informes (las pestanas Errores de bolson y Auditorias
+internas, bajo INFORMES), copiadas tal cual (sin CDN: la pagina no pide nada
+afuera). Las carga web/src/pestanas/informes/librerias.ts. La
+version va en el nombre de cada archivo; para cambiarla, bajar la nueva,
+reemplazar el archivo, cambiar los ?url de librerias.ts, LIBRERIAS_INFORMES
+de web/vite.config.ts, esta lista y las pruebas que la cargan.
+
+  xlsx-0.20.3.full.min.js
+    SheetJS Community Edition 0.20.3 (Apache-2.0), dist/xlsx.full.min.js de
+    https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz (el paquete "xlsx" de
+    npm quedo en 0.18.5, con fallas de seguridad conocidas: no usar ese).
+    Lee el Excel.
+    sha256 cc015130aa8521e7f088f88898eba949ccdcbfb38df0bd129b44b7273c3a6f41
+
+  jszip-3.10.2.min.js
+    JSZip 3.10.2 (MIT o GPL-3.0), dist/jszip.min.js del paquete "jszip" de npm.
+    Arma cada .docx (que es un zip de XML) y el .zip con todos.
+    sha256 7f839b2d4688b845c105ebf5d2f9803075f91ea0fe72bdaac176c3a04dd3d2c1
+
+Los .docx se escriben a mano (web/src/pestanas/informes/docx.ts y los de
+bolson/ y auditoria/): no hace falta otra libreria.
+Las licencias completas estan en LICENCIAS.txt.

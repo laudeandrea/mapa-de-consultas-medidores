@@ -1,0 +1,52 @@
+{
+  "name": "visualizador-medidores",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Visualizador de los medidores y las lecturas: el motor (shared), el servidor de la PC (server) y la pagina (web), local y en Firebase",
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node server/herramientas/build.ts",
+    "start": "node server/herramientas/build.ts && node server/dist/main.js",
+    "serve": "node server/dist/main.js",
+    "exe": "node server/herramientas/build.ts && node server/herramientas/exe.ts",
+    "test": "node server/herramientas/build.ts && npm run test -w shared && npm run test -w server && npm run test -w web",
+    "typecheck": "npm run build -w shared && npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w web",
+    "probar-pagina": "node server/herramientas/probar-pagina.ts",
+    "base-prueba": "npm run compartido && node server/test/fixtures/base-prueba.ts",
+    "paridad": "node server/herramientas/paridad.ts",
+    "extraer": "npm run compartido && node --env-file-if-exists=.env server/pipeline/extraer-medidores.ts",
+    "medidor": "node server/pipeline/consultar-medidor.ts",
+    "importar": "npm run compartido && node server/pipeline/importar-reporte.ts",
+    "actualizar": "npm run compartido && node server/pipeline/actualizar.ts",
+    "reporte": "node --env-file-if-exists=.env server/pipeline/bajar-reporte.ts",
+    "codigos": "npm run compartido && node server/pipeline/importar-codigos.ts",
+    "respaldo": "node server/pipeline/respaldo.ts",
+    "publicar": "node server/herramientas/build.ts && node --env-file-if-exists=.env server/pipeline/publicar.ts",
+    "usuario": "node --env-file-if-exists=.env server/pipeline/usuario.ts",
+    "web:login": "firebase login",
+    "reglas": "npm run build -w shared && firebase emulators:exec --only firestore --project demo-visualizador \"npm run reglas -w server\"",
+    "web:desplegar": "node --env-file-if-exists=.env server/herramientas/desplegar.ts",
+    "web:probar": "node server/herramientas/build.ts --web --prueba && node server/herramientas/servir-web.ts",
+    "zonas": "node --env-file-if-exists=.env server/pipeline/bajar-zonas.ts",
+    "plano": "node server/pipeline/plano-rutas.ts",
+    "poligonos": "npm run compartido && node server/pipeline/zonas-rutas.ts",
+    "compartido": "npm run build -w shared --silent"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.0",
+    "esbuild": "^0.28.2",
+    "firebase-tools": "15.37.0",
+    "playwright-core": "^1.63.0",
+    "postject": "^1.0.0-alpha.6",
+    "typescript": "^5.6.0",
+    "vitest": "^5.0.2"
+  }
+}

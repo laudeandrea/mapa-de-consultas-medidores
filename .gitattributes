@@ -1,0 +1,2 @@
+# Las librerias de la pagina de informes de bolson, tal cual se bajaron (sha256 en su LEEME.txt): sin cambiar los fines de linea.
+web/informes-bolson/vendor/*.js -text
